@@ -51,7 +51,7 @@ public class Teleop1 extends LinearOpMode {
     public static double START_Y = 6.5;// 144 minus half the robot's length
 
     public static double Turret_Offset = 115;
-    public static double START_HEADING_DEG = 0+Turret_Offset;  // -90 = intake facing the audience wall
+    public static double START_HEADING_DEG = 90;  // -90 = intake facing the audience wall
 
     // ===================== TURRET =====================
     // TURRET_MID is ADDED to 0.5. Your turret's middle is servo position 0.5, so this stays 0.
@@ -84,6 +84,12 @@ public class Teleop1 extends LinearOpMode {
     private double turretAngleDeg = 0;
     private double goalDistance = 0;
     private boolean turretAtLimit = false;
+
+    private double logAngelDeg;
+
+    //temp log of angel deg and offset delete later
+
+    private double logAngleOffet;
 
 
     @Override
@@ -173,6 +179,8 @@ public class Teleop1 extends LinearOpMode {
             telemetry.addData("Counteroller", counteroller1.getCurrentVelocity());
             telemetry.addData("turret1 pos", turret1.getPosition());
             telemetry.addData("turret2 pos", turret2.getPosition());
+            telemetry.addData("logangleDeg",logAngelDeg);
+            telemetry.addData("logangelOffset", logAngleOffet);
             telemetry.update();
         }
     }
@@ -191,7 +199,10 @@ public class Teleop1 extends LinearOpMode {
         // Keep both servos inside 0..1; if the angle is out of reach, the turret holds its nearest limit
         turretAtLimit = offset < -0.5 || offset > 0.5;
         offset = Math.max(-0.5, Math.min(0.5, offset));
-
+        //log offset delete later
+        //log angel temp delete later
+        logAngelDeg= angleDeg;
+        logAngleOffet = offset;
         turret1.setPosition(0.5 + offset);   // the two servos always move opposite ways
         turret2.setPosition(0.5 + offset);
     }
