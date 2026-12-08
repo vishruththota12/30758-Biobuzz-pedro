@@ -47,9 +47,11 @@ public class Teleop1 extends LinearOpMode {
 
     // ===================== START POSE =====================
     // Blue garden corner: back against the far wall, side against the blue wall, intake facing the audience.
-    public static double START_X = 135;            // 144 minus half the robot's width
-    public static double START_Y = 135;            // 144 minus half the robot's length
-    public static double START_HEADING_DEG = -90;  // -90 = intake facing the audience wall
+    public static double START_X = 6.5;            // 144 minus half the robot's width
+    public static double START_Y = 6.5;// 144 minus half the robot's length
+
+    public static double Turret_Offset = 115;
+    public static double START_HEADING_DEG = 0+Turret_Offset;  // -90 = intake facing the audience wall
 
     // ===================== TURRET =====================
     // TURRET_MID is ADDED to 0.5. Your turret's middle is servo position 0.5, so this stays 0.
@@ -57,7 +59,7 @@ public class Teleop1 extends LinearOpMode {
     public static double TURRET_MID = 0.5;
     // Servo units per degree of turret turn. Axon at 1:1 is about 0.003 (exactly 1/355 = 0.00282 on a 355 deg Axon).
     // If the turret turns away from the goal instead of toward it, make this negative.
-    public static double TURRET_MULTIPLIER = -0.003;
+    public static double TURRET_MULTIPLIER = 0.003;
     public static double TURRET_OFFSET_FORWARD = 0; // inches the turret pivot sits ahead of robot center (negative = behind)
     // If the turret's middle (0.5) faces the BACK of the robot instead of the front, set this to 180.
     public static double TURRET_FRONT_OFFSET_DEG = 0;
