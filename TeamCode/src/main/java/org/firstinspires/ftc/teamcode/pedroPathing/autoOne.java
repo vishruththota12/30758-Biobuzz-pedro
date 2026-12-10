@@ -113,10 +113,9 @@ public class autoOne extends LinearOpMode {
         if (isStopRequested()) return;
 
         if (!isAllianceBlue) {
-            double redShift = 144 - 2 * startPose.x();
             startPose = new Pose(144 - startPose.x(), startPose.y(), Math.toRadians(180 - Math.toDegrees(startPose.heading())));
-            arcControlPose = new Pose(arcControlPose.x() + redShift, arcControlPose.y(), Math.toRadians(180 - Math.toDegrees(arcControlPose.heading())));
-            parkingPose = new Pose(parkingPose.x() + redShift, parkingPose.y(), Math.toRadians(180 - Math.toDegrees(parkingPose.heading())));
+            arcControlPose = new Pose(144 - arcControlPose.x(), arcControlPose.y(), Math.toRadians(180 - Math.toDegrees(arcControlPose.heading())));
+            parkingPose = new Pose(144 - parkingPose.x(), parkingPose.y(), Math.toRadians(180 - Math.toDegrees(parkingPose.heading())));
         }
         follower.setPose(startPose);
         follower.update();
@@ -265,4 +264,3 @@ public class autoOne extends LinearOpMode {
         return deg;
     }
 }
- 

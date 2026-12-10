@@ -57,25 +57,31 @@ public class autoTwo extends LinearOpMode {
     public static double TURRET_OFFSET_FORWARD = 0;
     public static double TURRET_FRONT_OFFSET_DEG = 0;
 
-    public static double secondTurretAngle = 90;
     public static double secondFireTime = 3.4;
     public static double turretSettleTime = 0.4;
+    public static int shotsToFire = 4;
+    public static double pickupWaitTime = 0.5;
+    public static double turnTolerance = 3;
+    public static double turnTimeout = 1.5;
+    public static double parkTurnEnd = 0.75;
+
+    public static double cornerX = 128;
+    public static double cornerY = 132;
+    public static double cornerTimeout = 3.0;
 
     static Pose RightBlueGoalPose = new Pose(83, 84, 0);
     static Pose LeftBlueGoalPose = new Pose(83, 51, 0);
     static Pose RightRedGoalPose = new Pose(57, 51, 0);
     static Pose LeftRedGoalPose = new Pose(57, 84, 0);
 
-    private Pose startPose = new Pose(83, 135, Math.toRadians(270));
+    private Pose startPose = new Pose(83, 132, Math.toRadians(270));
     private Pose arcControlPose = new Pose(130, 115, Math.toRadians(270));
     private Pose parkingPose = new Pose(128, 40, Math.toRadians(270));
-    private Pose cornerPose = new Pose(136, 136, Math.toRadians(0));
-    private Pose shootControlPose = new Pose(140, 60, Math.toRadians(0));
-    private Pose shootPose = new Pose(80, 12, Math.toRadians(0));
+    private Pose cornerPose = new Pose(cornerX, cornerY, Math.toRadians(0));
 
     private boolean isAllianceBlue = true;
 
-    private enum State { SPIN_UP, FIRE, DRIVE_TO_CORNER, DRIVE_TO_SHOOT, SPIN_UP_2, FIRE_2, DRIVE_TO_PARK, PARKED }
+    private enum State { SPIN_UP, FIRE, TURN, DRIVE_TO_CORNER, PICKUP, DRIVE_TO_SHOOT, SPIN_UP_2, FIRE_2, DRIVE_TO_PARK, PARKED }
 
     private Follower follower;
     private Path cornerPath;
@@ -90,6 +96,7 @@ public class autoTwo extends LinearOpMode {
     private boolean feeding = false;
     private boolean forceFire = false;
     private double feedSeconds = 0;
+    private int shotsFired = 0;
 
     @Override
     public void runOpMode() {
@@ -121,27 +128,26 @@ public class autoTwo extends LinearOpMode {
         waitForStart();
         if (isStopRequested()) return;
 
+        cornerPose = new Pose(cornerX, cornerY, cornerPose.heading());
+
         if (!isAllianceBlue) {
-            double redShift = 144 - 2 * startPose.x();
             startPose = new Pose(144 - startPose.x(), startPose.y(), Math.toRadians(180 - Math.toDegrees(startPose.heading())));
-            arcControlPose = new Pose(arcControlPose.x() + redShift, arcControlPose.y(), Math.toRadians(180 - Math.toDegrees(arcControlPose.heading())));
-            parkingPose = new Pose(parkingPose.x() + redShift, parkingPose.y(), Math.toRadians(180 - Math.toDegrees(parkingPose.heading())));
-            cornerPose = new Pose(cornerPose.x() + redShift, cornerPose.y(), cornerPose.heading());
-            shootControlPose = new Pose(shootControlPose.x() + redShift, shootControlPose.y(), shootControlPose.heading());
-            shootPose = new Pose(shootPose.x() + redShift, shootPose.y(), shootPose.heading());
+            arcControlPose = new Pose(144 - arcControlPose.x(), arcControlPose.y(), Math.toRadians(180 - Math.toDegrees(arcControlPose.heading())));
+            parkingPose = new Pose(144 - parkingPose.x(), parkingPose.y(), Math.toRadians(180 - Math.toDegrees(parkingPose.heading())));
+            cornerPose = new Pose(144 - cornerPose.x(), cornerPose.y(), cornerPose.heading());
         }
         follower.setPose(startPose);
         follower.update();
 
-        double turnedHeading = startPose.heading() + Math.toRadians(90);
+        double turnedHeading = startPose.heading() + Math.toRadians(isAllianceBlue ? 90 : -90);
+        double parkHeading = startPose.heading() + Math.toRadians(isAllianceBlue ? -90 : 90);
+        Pose turnPose = new Pose(startPose.x(), startPose.y(), turnedHeading);
         cornerPose = new Pose(cornerPose.x(), cornerPose.y(), turnedHeading);
-        shootControlPose = new Pose(shootControlPose.x(), shootControlPose.y(), turnedHeading);
-        shootPose = new Pose(shootPose.x(), shootPose.y(), turnedHeading);
-        Pose endPose = new Pose(parkingPose.x(), parkingPose.y(), turnedHeading);
+        Pose endPose = new Pose(parkingPose.x(), parkingPose.y(), parkHeading);
 
-        cornerPath = curve(startPose, midpoint(startPose, cornerPose), cornerPose).linear(startPose, cornerPose);
-        shootPath = curve(cornerPose, shootControlPose, shootPose).linear(cornerPose, shootPose);
-        parkPath = curve(shootPose, midpoint(shootPose, endPose), endPose).linear(shootPose, endPose);
+        cornerPath = curve(turnPose, midpoint(turnPose, cornerPose), cornerPose).linear(turnPose, cornerPose);
+        shootPath = curve(cornerPose, midpoint(cornerPose, startPose), startPose).linear(cornerPose, startPose);
+        parkPath = curve(startPose, arcControlPose, endPose).linear(startPose, endPose, parkTurnEnd);
 
         setState(State.SPIN_UP);
         readyTimer.reset();
@@ -198,6 +204,15 @@ public class autoTwo extends LinearOpMode {
                         feeding = false;
                         turretAngleDeg = 0;
                         aimTurretAtAngle(turretAngleDeg);
+                        follower.hold(turnPose);
+                        setState(State.TURN);
+                    }
+                    break;
+
+                case TURN:
+                    feeding = false;
+                    if (Math.abs(wrapDeg(Math.toDegrees(pose.heading() - turnPose.heading()))) <= turnTolerance
+                            || stateTimer.seconds() > turnTimeout) {
                         follower.follow(cornerPath);
                         setState(State.DRIVE_TO_CORNER);
                     }
@@ -205,7 +220,15 @@ public class autoTwo extends LinearOpMode {
 
                 case DRIVE_TO_CORNER:
                     feeding = false;
-                    if (!follower.isBusy()) {
+                    if (!follower.isBusy() || stateTimer.seconds() > cornerTimeout) {
+                        follower.hold(pose);
+                        setState(State.PICKUP);
+                    }
+                    break;
+
+                case PICKUP:
+                    feeding = false;
+                    if (stateTimer.seconds() >= pickupWaitTime) {
                         follower.follow(shootPath);
                         setState(State.DRIVE_TO_SHOOT);
                     }
@@ -214,15 +237,14 @@ public class autoTwo extends LinearOpMode {
                 case DRIVE_TO_SHOOT:
                     feeding = false;
                     if (!follower.isBusy()) {
-                        turretAngleDeg = secondTurretAngle;
-                        aimTurretAtAngle(turretAngleDeg);
+                        aimAtGoal(pose);
                         setState(State.SPIN_UP_2);
                     }
                     break;
 
                 case SPIN_UP_2:
                     feeding = false;
-                    aimTurretAtAngle(turretAngleDeg);
+                    aimAtGoal(pose);
                     if (stateTimer.seconds() >= turretSettleTime && ready) {
                         startSecondVolley(false);
                     } else if (stateTimer.seconds() > spinUpTimeout) {
@@ -231,11 +253,12 @@ public class autoTwo extends LinearOpMode {
                     break;
 
                 case FIRE_2:
-                    aimTurretAtAngle(turretAngleDeg);
+                    aimAtGoal(pose);
                     if (forceFire || !waitBetweenShots) {
                         feeding = true;
                     } else if (feeding && dragged) {
                         feeding = false;
+                        shotsFired++;
                     } else if (!feeding && ready) {
                         feeding = true;
                     }
@@ -243,7 +266,10 @@ public class autoTwo extends LinearOpMode {
                         feedSeconds += dt;
                     }
 
-                    if (feedSeconds >= secondFireTime || stateTimer.seconds() > maxFireTime) {
+                    boolean volleyDone = (forceFire || !waitBetweenShots)
+                            ? feedSeconds >= secondFireTime
+                            : shotsFired >= shotsToFire;
+                    if (volleyDone || stateTimer.seconds() > maxFireTime) {
                         feeding = false;
                         turretAngleDeg = 0;
                         aimTurretAtAngle(turretAngleDeg);
@@ -276,6 +302,7 @@ public class autoTwo extends LinearOpMode {
             telemetry.addData("Flywheels ready", ready);
             telemetry.addData("Gate feeding", feeding);
             telemetry.addData("Feed time", String.format("%.2f / %.2f", feedSeconds, state == State.FIRE_2 ? secondFireTime : fireTime));
+            telemetry.addData("Shots fired", String.format("%d / %d", shotsFired, shotsToFire));
             if (forceFire) {
                 telemetry.addLine("WARNING: flywheels never reached speed, fired on timeout");
             }
@@ -308,6 +335,7 @@ public class autoTwo extends LinearOpMode {
         forceFire = force;
         feeding = true;
         feedSeconds = 0;
+        shotsFired = 0;
         setState(State.FIRE_2);
     }
 
