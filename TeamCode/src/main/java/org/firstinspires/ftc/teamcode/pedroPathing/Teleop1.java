@@ -99,7 +99,8 @@ public class Teleop1 extends LinearOpMode {
 
         transferMotor = hardwareMap.get(DcMotorEx.class, "transfer");
         transferMotor1 = hardwareMap.get(DcMotorEx.class, "transfermotor1");
-        transferMotor1.setDirection(DcMotorSimple.Direction.REVERSE);
+        //transferMotor1.setDirection(DcMotorSimple.Direction.REVERSE);
+        transferMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         turret1 = hardwareMap.get(Servo.class, "leftS");
         turret2 = hardwareMap.get(Servo.class, "rightS");
         gateopener = hardwareMap.get(Servo.class, "gate");
@@ -119,7 +120,7 @@ public class Teleop1 extends LinearOpMode {
         follower.update();
 
         while (opModeIsActive()) {
-            shooter.setTargetVelocity(shooterVelocity);
+            shooter.setTargetVelocity(0);
             counteroller1.setTargetVelocity(counteroller);
             transferMotor1.setPower(intakePower);
             transferMotor.setPower(intakePower);

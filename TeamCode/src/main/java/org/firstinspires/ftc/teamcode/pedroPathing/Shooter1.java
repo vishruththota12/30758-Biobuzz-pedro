@@ -29,7 +29,7 @@ public class Shooter1 {
     public Shooter1(HardwareMap hardwareMap) {
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
 
-        // shooter.setDirection(DcMotorEx.Direction.REVERSE);
+         shooter.setDirection(DcMotorEx.Direction.REVERSE);
 
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
     }
